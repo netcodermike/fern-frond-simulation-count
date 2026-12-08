@@ -1,0 +1,15 @@
+{
+  "initial_length_mm": 100,
+  "minimum_length_mm": 12.5,
+  "maximum_depth": 4,
+  "children": [
+    {
+      "copies": 1,
+      "ratio": 0.7
+    },
+    {
+      "copies": 2,
+      "ratio": 0.45
+    }
+  ]
+}
