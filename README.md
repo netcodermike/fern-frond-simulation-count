@@ -13,7 +13,7 @@ python app.py sample.json
 python check.py
 ```
 
-Add `--json` to print the full report as JSON.
+Add `--json` to print the full report as JSON. Add `--show-pruning` to see omitted child totals in the text report.
 
 ## Input and interpretation
 
@@ -26,3 +26,8 @@ Each frond with no retained child is counted once as a tip. The report separates
 the taper cutoff from those that could have branched beyond the depth limit. Length comparisons use
 exact fractions. Equal child lengths share one count in memory. This is an abstract branching
 recurrence with synthetic rules.
+
+The pruning counts track candidate children of existing fronds. A child below the cutoff counts
+under taper, and an eligible child beyond the final tier counts under depth. Omitted children are
+counted once without counting their descendants. JSON includes these counts for each tier and the
+whole tree.

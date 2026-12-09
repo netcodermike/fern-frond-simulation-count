@@ -38,25 +38,34 @@ def analyze(data):
         branches.append((copies, ratio))
 
     tiers = []
+    copies_per_frond = sum(copies for copies, _ in branches)
     population = Counter({initial: 1})
     for tier in range(depth + 1):
         if not population:
             break
         children = Counter()
-        taper_tips = depth_tips = 0
+        taper_tips = depth_tips = taper_pruned = depth_pruned = 0
         for length, count in population.items():
-            eligible = [(length * ratio, copies) for copies, ratio in branches if length * ratio >= cutoff]
+            eligible = []
+            for copies, ratio in branches:
+                child_length = length * ratio
+                if child_length >= cutoff:
+                    eligible.append((child_length, copies))
+            eligible_copies = sum(copies for _, copies in eligible)
+            taper_pruned += (copies_per_frond - eligible_copies) * count
             if not eligible:
                 taper_tips += count
             elif tier == depth:
                 depth_tips += count
+                depth_pruned += eligible_copies * count
             else:
                 for child_length, copies in eligible:
                     children[child_length] += count * copies
         tiers.append({
             "tier": tier, "fronds": sum(population.values()), "tips": taper_tips + depth_tips,
             "taper_tips": taper_tips, "depth_tips": depth_tips,
-            "min_length_mm": round(float(min(population)), 6), "max_length_mm": round(float(max(population)), 6),
+            "taper_pruned_children": taper_pruned, "depth_pruned_children": depth_pruned,
+            "min_length_mm": float(round(min(population), 6)), "max_length_mm": float(round(max(population), 6)),
         })
         population = children
 
@@ -65,17 +74,27 @@ def analyze(data):
         "total_tips": sum(row["tips"] for row in tiers),
         "taper_tips": sum(row["taper_tips"] for row in tiers),
         "depth_tips": sum(row["depth_tips"] for row in tiers),
+        "taper_pruned_children": sum(row["taper_pruned_children"] for row in tiers),
+        "depth_pruned_children": sum(row["depth_pruned_children"] for row in tiers),
         "tiers": tiers,
     }
 
 
-def render(report):
+def format_length(length):
+    return f"{length:.6f}".rstrip("0").rstrip(".")
+
+
+def render(report, show_pruning=False):
     lines = [f'{report["total_fronds"]:,} fronds | {report["total_tips"]:,} tips',
              f'{report["taper_tips"]:,} at the taper cutoff | {report["depth_tips"]:,} at the depth limit',
              "", f'{"Tier":<5} {"Fronds":>16} {"Tips":>16}   Length range (mm)']
     for row in report["tiers"][:12]:
         lines.append(f'{row["tier"]:<5} {row["fronds"]:>16,} {row["tips"]:>16,}'
-                     f'   {row["min_length_mm"]:g} to {row["max_length_mm"]:g}')
+                     f'   {format_length(row["min_length_mm"])} to {format_length(row["max_length_mm"])}')
     if len(report["tiers"]) > 12:
         lines.append(f'... {len(report["tiers"]) - 12} more tiers in --json.')
+    if show_pruning:
+        lines.append("")
+        lines.append(f'{report["taper_pruned_children"]:,} candidate children below taper cutoff'
+                     f' | {report["depth_pruned_children"]:,} eligible children beyond depth limit')
     return "\n".join(lines)
